@@ -11,7 +11,7 @@ _Avoid_: activity (that is an agent's), job, task (a planned slice of a ticket)
 ## Releases
 
 **Release**:
-A published factory version: the binary, with the agents' extension, the operator's Pi extension, and the skills it carries.
+A published factory version: the binary, with the agents' extension, the owner's Pi extension, and the skills it carries.
 _Avoid_: build, package, tag (for this sense)
 
 **Update**:
