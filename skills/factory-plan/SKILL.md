@@ -43,6 +43,10 @@ Factory paths and the user's no-publish requirement override upstream defaults. 
 
 Ground claims in inspected evidence. Capture the problem, desired behavior, constraints, non-goals, test seams, risks, and open questions. Prefer existing abstractions and seams. Propose a new abstraction only when it removes real duplication or hides complexity required by this task.
 
+Separate the source ticket's definition of done from the current Factory run's scope. For each requirement, check whether the implementation and required proof can be completed before this run's changes merge (or are integrated in a workflow without PRs). Only that work and proof belong in Factory tasks. For example, a local regression test can gate handoff, but a smoke test that needs the candidate deployed after merge cannot.
+
+Post-merge or post-deploy checks and optional supporting evidence belong in the source ticket. Do not copy them into Factory task criteria, the dependency graph, or a second tracking checklist. Do not claim they are satisfied or change the source ticket's criteria. If the ticket explicitly requires evidence before merge but that evidence needs this run's merge or deployment, ask the owner to resolve the contradiction before handing off a plan. For genuine pre-merge gates, check that the required environment and authorized operator are available; pause planning if they are not. If nothing can be done before merge, ask the operator rather than inventing a task.
+
 Split the plan into the fewest independently verifiable tasks. Prefer vertical behavior slices. Use expand-migrate-contract only when a wide refactor cannot remain green as vertical slices. Each task must fit one fresh work session and declare its dependencies.
 
 Record a decision in `adr.md` only when it is hard to reverse, materially constrains future work, and has real alternatives. Update `.factory/CONTEXT.md` only with durable vocabulary or facts useful beyond this ticket; add to it, do not rewrite it. Do not create or update `PRD.md` for ticket-local knowledge.
@@ -51,7 +55,7 @@ Record a decision in `adr.md` only when it is hard to reverse, materially constr
 
 Before finishing, verify that:
 
-- Every success condition maps to at least one task acceptance criterion.
+- Every in-scope pre-merge success condition maps to a task acceptance criterion. No task requires this run's own merge or deployment to pass.
 - Every task has a user story or observable outcome, explicit scope, and a verification approach.
 - Every task file starts with frontmatter holding `type`, `qa` and `blocked_by`. `qa` is `e2e` when a criterion can be observed in the product (a page, a component's look or state, an HTTP response, a CLI's output), `none` when every criterion is internal (data layer, documentation, ADR, skill).
 - Acceptance criteria name observable outcomes and say nothing about how they will be tested: QA picks the layer.

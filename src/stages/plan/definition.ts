@@ -62,6 +62,7 @@ export const plan = defineStage<PlanInput, 'plan'>({
         `Title: ${input.title}`,
         `Factory root: ${factoryRootOf(input.factoryDir)}`,
         `Write plan.md and numbered task files in ${input.factoryDir}.`,
+        "Plan only work and required proof that can finish before this run's changes merge or are integrated. Leave post-merge/deploy obligations and optional supporting evidence in the source ticket, not in Factory tasks or checklists. If a required pre-merge check depends on this run's merge or deploy, ask the operator before submitting the plan.",
         ...[contextInstruction(input.context, factoryRootOf(input.factoryDir))].filter(
           (line) => line !== null,
         ),
