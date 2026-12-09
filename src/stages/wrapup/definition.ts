@@ -298,7 +298,7 @@ export const wrapup = defineStage<WrapupInput, 'wrapup', WrapupPrepared>({
               'Issue checkboxes (one ## Issue checklist line each):',
               ...input.issueBoxes.map((box) => `- ${box.id}: ${box.text}`),
               '',
-              'Mark a box met only with evidence: a task criterion review verified or QA tested that proves it, as `Task 01 AC2`, or a file. Leave it not_met, with the reason, when an open review finding names a criterion it rests on. The controller ticks the met boxes on the issue and comments the open ones with ## Decisions.',
+              'Mark a box met only with evidence: a task criterion review verified or QA tested that proves it, as `Task 01 AC2`, or a file. Leave it not_met, with the reason, when an open review finding names a criterion it rests on or when it needs post-merge or post-deploy evidence. Post-merge obligations stay with the source ticket; they do not block handoff. The controller ticks the met boxes on the issue and comments the open ones with ## Decisions.',
             ]),
         '',
         'Usage so far (the controller adds wrap-up after you finish; do not estimate it):',

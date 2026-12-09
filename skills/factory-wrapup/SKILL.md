@@ -9,7 +9,7 @@ Turn approved work into a clean human handoff. Do not change product code unless
 
 ## Confirm readiness
 
-Read the plan, task files, optional ADR, approved review verdict, diff, and final test evidence. Stop and return the ticket to work or review if required checks failed, acceptance criteria remain open, or the diff contains unexplained scope.
+Read the plan, task files, optional ADR, approved review verdict, diff, and final test evidence. Stop and return the ticket to work or review if required pre-merge checks failed, Factory task acceptance criteria remain open, or the diff contains unexplained scope. Source-ticket obligations outside this run, such as post-deploy verification, are not handoff gates. Leave them open on the source ticket; a ready handoff is not evidence that they passed.
 
 ## Update durable knowledge
 
