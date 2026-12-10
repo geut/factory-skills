@@ -4,6 +4,7 @@ import {
   type ControllerResponse,
   type Policy,
   type ExecutionStatus,
+  type ExtraRound,
   type FactorySnapshot,
   type IdSource,
   type InputPurpose,
@@ -29,6 +30,7 @@ import { isInputStage, stages, type InputStage, type PreparedInput } from '../st
 import { runOutput } from '../stages/output.ts';
 import type { ContextGaps } from '../stages/plan/context.ts';
 import type { PlanLinks } from '../stages/plan/links.ts';
+import { reviewLimitPause } from '../stages/review/extra-round.ts';
 import { latestReviews } from '../stages/review/parse.ts';
 import type { IssueChecklist } from '../stages/wrapup/checklist.ts';
 import { pullRequestBody } from '../stages/wrapup/pr-body.ts';
@@ -431,6 +433,8 @@ function enqueueInput(
   snapshot: FactorySnapshot,
   stage: InputStage,
   input: {
+    // For a return to work the owner allowed past the review round limit.
+    extraRound?: ExtraRound;
     failures: Array<string>;
     idempotencyKey: string;
     ids: IdSource;
@@ -444,6 +448,7 @@ function enqueueInput(
     attempts: 0,
     attentionReplyId: null,
     attentionRequestId: null,
+    extraRound: input.extraRound ?? null,
     failures: input.failures,
     id: input.ids.action(),
     idempotencyKey: input.idempotencyKey,
@@ -1540,6 +1545,7 @@ function inputReady(
       action.origin === null || task === null ? 0 : (task.summaries[action.origin]?.round ?? 0);
     const prompt = returned
       ? definition.turn({
+          extraRound: action.extraRound,
           kind: 'return',
           origin: action.origin === null ? definition.label : stages[action.origin].label,
           problems: action.failures,
@@ -2187,6 +2193,43 @@ export function reduce(input: {
       return finish(
         snapshot,
         `Carried the wrap-up pass over to the rebased branch: ${dropped} of the target's path${dropped === 1 ? '' : 's'} dropped, ${kept} kept. Validating again.`,
+      );
+    }
+    case 'return_to_work': {
+      if (event.ticketId !== snapshot.ticket.id) {
+        return reject(existing, 'Return does not match the current ticket.');
+      }
+      const paused = reviewLimitPause(snapshot);
+      if ('refusal' in paused) {
+        return reject(existing, paused.refusal);
+      }
+      // The pause as the command read it: a later one is returned on its own.
+      if (paused.run.id !== event.runId) {
+        return reject(
+          existing,
+          `The review round limit pause changed since; run /factory return ${snapshot.ticket.commandRef} again.`,
+        );
+      }
+      const { findings, run, task } = paused;
+      resolveOpen(snapshot);
+      snapshot.execution.retry = null;
+      snapshot.execution.statusReasonCode = null;
+      snapshot.execution.statusReason = null;
+      snapshot.execution.stage = 'work';
+      snapshot.execution.status = 'active';
+      enterStage(task, 'work');
+      enqueueInput(snapshot, 'work', {
+        extraRound: { note: event.note },
+        failures: findings,
+        idempotencyKey: `work-input:return:${run.id}:${event.idempotencyKey}`,
+        ids,
+        origin: 'review',
+        purpose: 'return_to_work',
+        taskId: task.taskId,
+      });
+      return finish(
+        snapshot,
+        `Task ${task.taskId} returned to work with ${findings.length} open finding${findings.length === 1 ? '' : 's'} from review round ${run.semanticRound}. Review round ${run.semanticRound + 1} follows; if it still has blocking findings, the ticket pauses again.`,
       );
     }
     case 'retry': {

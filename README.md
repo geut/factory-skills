@@ -10,6 +10,7 @@ Pi loads `src/extension/index.ts` and the `skills/` directory from this package.
 /factory start <github-url | owner/repo#n | #n | local-file>
 /factory start --text <id> <ticket text>
 /factory reply <ticket> "answer"
+/factory return <ticket> ["note"]
 /factory retry <ticket> [--rebased [--dry-run]]
 /factory complete <ticket>
 /factory feedback <ticket> [--list] [--only <refs>] [--skip <refs>] ["note"]
@@ -59,7 +60,7 @@ The reviewer's project rules come from the ticket's base commit, not from its br
 The reviewer returns the `factory.review.v5` template. Its `## Verification` section has a line per acceptance criterion, per changed project rule file, and, from round 2, per earlier blocking finding, each citing the code it checked or giving its reason. The controller parses the verdict, findings, and Verification lines; checks that every expected id is there and every cited `path:line` exists in the worktree; then checks that the reviewer was isolated and that the worktree diff has not changed since the reviewer received it. A problem comes back to the reviewer as a correction.
 
 - `approve` marks the task done and starts the next dependency-ready task. After the last task, the controller launches wrap-up.
-- `changes_requested` resumes the same worker with only the blocking findings. Work validation runs again, then the same reviewer session reviews round 2. `limits.reviewRounds` (default 3) bounds the rounds; at the limit the ticket pauses and `reply` resumes the reviewer with your decision.
+- `changes_requested` resumes the same worker with only the blocking findings. Work validation runs again, then the same reviewer session reviews round 2. `limits.reviewRounds` (default 3) bounds the rounds; at the limit the ticket pauses and `reply` resumes the reviewer with your decision. When a finding still needs a code change, `/factory return <ticket> ["note"]` sends that review's blocking findings, and your note, back to the same worker for one more round instead: work validation and review run as usual, and if the next review still has a blocking finding the ticket pauses again. The limit stays as it is, earlier tasks keep their approvals, and the return approves nothing. It answers only that pause, once: the same command sent again, from any client, starts no second round. The event records who sent it, and stats count it as an intervention (`returns`).
 - `blocked` pauses the ticket. `reply` resumes the reviewer.
 - A result the controller cannot parse resumes the reviewer with the parse errors. That does not spend a round. `limits.reviewCorrections` (default 3) bounds it per round.
 - A diff that changed during review is validated again before another review in the same round. The reviewer gets the worktree as it stands after the validation commands. A second change in the same round pauses the ticket, because something keeps writing to the worktree; ignore the generated files, then `retry` validates the work and reviews it again.
@@ -271,6 +272,7 @@ Commands need an `act` token. Each one returns `202 {ticket, revision, message}`
 | -------------------------------------------------------------- | ------------------------------------ |
 | `POST /v1/tickets {ref}` or `{id, text}`                       | `/factory start`                     |
 | `POST /v1/tickets/{key}/replies {answer}`                      | `/factory reply`                     |
+| `POST /v1/tickets/{key}/returns {note?}`                       | `/factory return`                    |
 | `POST /v1/tickets/{key}/retries`                               | `/factory retry`                     |
 | `POST /v1/tickets/{key}/retries {rebased: true}`               | `/factory retry --rebased`           |
 | `GET /v1/tickets/{key}/retries/rebased`                        | `/factory retry --rebased --dry-run` |

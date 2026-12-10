@@ -27,6 +27,16 @@ test('every stage builds its prompts from its own skill and contract', () => {
   }
 });
 
+// Work's prompt for a return the owner allowed past the review round limit.
+const extra = (note: string | null) =>
+  stages.work.turn({
+    extraRound: { note },
+    kind: 'return',
+    origin: 'Review',
+    problems: ['1. Missing guard'],
+    round: 3,
+  });
+
 test('only work takes a return to work', () => {
   assert.match(
     stages.work.turn({
@@ -37,6 +47,10 @@ test('only work takes a return to work', () => {
     }),
     /Review round 2 requested changes[\s\S]*- 1\. Missing guard/,
   );
+  // The owner sent it back past the review round limit, with or without a note.
+  assert.match(extra(null), /reached the round limit\. The owner sent its findings back/);
+  assert.doesNotMatch(extra(null), /The owner's note/);
+  assert.match(extra('Guard in the loader.'), /The owner's note: Guard in the loader\./);
   for (const stage of [stages.plan, stages.review, stages.wrapup]) {
     assert.throws(
       () => stage.turn({ kind: 'return', origin: 'Review', problems: [], round: 1 }),

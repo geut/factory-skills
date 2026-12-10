@@ -51,7 +51,7 @@ A new run of the same stage, asked to fix the failures a validation report liste
 _Avoid_: retry (which is reserved for infrastructure errors)
 
 **Return to work**:
-Sending a task back to the work stage because a later stage (review or QA) found the product does not do what the task asks, with the concrete problems to fix.
+Sending a task back to the work stage because a later stage (review or QA) found the product does not do what the task asks, with the concrete problems to fix. At the review round limit, only the owner can return a task, for one more round; that neither raises the limit nor approves anything.
 _Avoid_: correction (which stays within one stage), rework
 
 **Pause**:

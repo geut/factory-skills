@@ -11,6 +11,7 @@ import {
 import { feedbackRoundOf } from '../feedback.ts';
 import { childInstructions } from '../prompt.ts';
 import type { Criterion } from '../qa/criteria.ts';
+import { REVIEW_ROUND_LIMIT, roundOfLimit } from './extra-round.ts';
 import {
   earlierFindings,
   formatFinding,
@@ -69,16 +70,18 @@ function verdictOutcome(
       };
     case 'changes_requested': {
       const lines = blocking.map((finding) => formatFinding(finding));
+      // Past the limit too: a round the owner allowed pauses again.
       if (result.round >= limit) {
         return {
-          code: 'review_round_limit',
+          code: REVIEW_ROUND_LIMIT,
           failures: lines,
           kind: 'pause',
           message: `Review round limit reached for task ${id}.`,
           question: [
-            `Review round ${result.round} of ${limit} for task ${id} still has blocking findings:`,
+            `Review round ${roundOfLimit(result.round, limit)} for task ${id} still has blocking findings:`,
             ...lines.map((line) => `- ${line}`),
-            'Reply to tell the reviewer how to settle them.',
+            // The question is also the tracker's pause comment: no commands.
+            'Reply to tell the reviewer how to settle them, or return them to work for one more round.',
           ].join('\n'),
           reply: true,
           summary,

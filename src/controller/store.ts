@@ -992,10 +992,15 @@ function actionFromRow(record: Record<string, unknown>): ActionRecord {
     const purpose: InputPurpose = payload['purpose'];
     const task = payload['taskId'] === null ? null : taskId(payload['taskId']);
     assertSessionScope(stage, task);
+    const extra = payload['extraRound'];
     return {
       ...base,
       attentionReplyId: null,
       attentionRequestId: null,
+      // Absent from actions stored before the owner could return a task.
+      extraRound: isRecord(extra)
+        ? { note: typeof extra['note'] === 'string' ? extra['note'] : null }
+        : null,
       failures: payload['failures'],
       kind,
       origin: payload['origin'] === null ? null : taskStage(payload['origin']),
@@ -1111,6 +1116,7 @@ function payloadJson(action: ActionRecord): string {
       return '{}';
     case 'prepare_input':
       return jsonText({
+        ...(action.extraRound === null ? {} : { extraRound: action.extraRound }),
         failures: action.failures,
         origin: action.origin,
         purpose: action.purpose,
@@ -1790,6 +1796,7 @@ function snapshotForEvent(db: DatabaseSync, event: ControllerEvent): FactorySnap
     case 'reply':
     case 'retry':
     case 'retry_rebased':
+    case 'return_to_work':
     case 'complete':
     case 'feedback':
     case 'pull_request_closed':
@@ -1843,6 +1850,7 @@ function eventRunId(event: ControllerEvent): string | null {
     case 'reconciled':
     case 'stop':
     case 'retry_rebased':
+    case 'return_to_work':
     case 'work_validation_requested':
       return event.runId;
     case 'start':
