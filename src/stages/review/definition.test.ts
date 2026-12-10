@@ -64,6 +64,13 @@ test('blocking findings return the task to work until the round limit pauses', (
   const limited = concluded(review('changes_requested', majorFinding), 3).pass();
   assert.equal(limited.kind, 'pause');
   assert.equal(limited.kind === 'pause' && limited.reply, true);
+  assert.match(limited.kind === 'pause' ? limited.question : '', /Review round 3 of 3 for task/);
+  assert.match(limited.kind === 'pause' ? limited.question : '', /or return them to work/);
+  assert.doesNotMatch(limited.kind === 'pause' ? limited.question : '', /\/factory/);
+  // A round the owner allowed past the limit pauses again.
+  const extra = concluded(review('changes_requested', majorFinding), 4).pass();
+  assert.equal(extra.kind === 'pause' ? extra.code : extra.kind, 'review_round_limit');
+  assert.match(extra.kind === 'pause' ? extra.question : '', /Review round 4 \(limit 3\) for task/);
 });
 
 test('an unreadable verdict is corrected; a stale diff revalidates; isolation pauses', () => {

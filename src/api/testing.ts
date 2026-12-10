@@ -16,6 +16,7 @@ export const unusedCommands: FactoryCommands = {
   retry: unused,
   retryRebased: unused,
   retryRebasedPreview: unused,
+  returnToWork: unused,
   start: unused,
   stopRun: unused,
 };

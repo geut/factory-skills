@@ -56,6 +56,7 @@ import { createPiHerdrRuntime } from '../runtime/pi-herdr.ts';
 import type { FactorySubagentRuntime } from '../runtime/runtime.ts';
 import type { WorkReport } from '../runtime/work-report.ts';
 import { stages } from '../stages/index.ts';
+import { reviewLimitPause } from '../stages/review/extra-round.ts';
 import { runReview } from '../stages/review/parse.ts';
 import { openStateDatabase } from '../state/database.ts';
 import { resolveTicket, type TicketSource } from '../tickets.ts';
@@ -173,6 +174,9 @@ export type FactoryCommands = {
   retryRebased: (key: string, options: CommandOptions) => CommandOutcome;
   // What retryRebased would do; changes nothing but the worktree's refs.
   retryRebasedPreview: (key: string) => RebasedPreviewOutcome;
+  // Sends the open findings of a task paused at the review round limit back
+  // to work for one more round, with the owner's note for the worker.
+  returnToWork: (key: string, note: string | null, options: CommandOptions) => CommandOutcome;
   start: (source: TicketSource, options: CommandOptions) => Promise<CommandOutcome>;
   // Stops one running agent by its run id; the ticket pauses.
   stopRun: (runId: string, options: CommandOptions) => CommandOutcome;
@@ -798,6 +802,33 @@ export function createFactoryService(input: {
     );
   }
 
+  // Deduped by the pause it answers: the same return sent again, from any
+  // client, never grants a second round. The reducer checks the pause again
+  // as it applies the command.
+  function returnCommitted(
+    snapshot: FactorySnapshot,
+    note: string | null,
+    options: CommandOptions,
+  ): Committed {
+    const paused = reviewLimitPause(snapshot);
+    const runId = 'refusal' in paused ? null : paused.run.id;
+    const key = dedupe(options, `return:${snapshot.execution.id}:${runId ?? 'no-pause'}`);
+    const applied = apply(
+      {
+        ...(options.actor === null ? {} : { actor: options.actor }),
+        idempotencyKey: key,
+        kind: 'return_to_work',
+        note,
+        runId,
+        ticketId: snapshot.ticket.id,
+      },
+      key,
+      'command',
+      options.actor,
+    );
+    return committed(applied, snapshot.ticket.displayRef, 'invalid_state');
+  }
+
   // Deduped by the generation and its version: a ticket and its rerun can
   // wait for a retry at the same version. The reducer makes the keys of the
   // actions a retry creates unique.
@@ -1165,6 +1196,19 @@ export function createFactoryService(input: {
     return report(result.applied, ref);
   }
 
+  async function returnTask(ref: string, note: string | null): Promise<string> {
+    const snapshot = requireSnapshot(ref);
+    if (typeof snapshot === 'string') {
+      return snapshot;
+    }
+    const result = returnCommitted(snapshot, note, piCommand);
+    if (result.kind === 'refused') {
+      return result.message;
+    }
+    await drain();
+    return report(result.applied, ref);
+  }
+
   async function retry(ref: string): Promise<string> {
     const snapshot = requireSnapshot(ref);
     if (typeof snapshot === 'string') {
@@ -1439,6 +1483,8 @@ export function createFactoryService(input: {
         ? { kind: 'preview', preview: preview.text, ticket: snapshot.ticket.displayRef }
         : { kind: 'refused', message: preview.message, reason: 'invalid_state' };
     },
+    returnToWork: (key, note, options) =>
+      byKey(key, (snapshot) => returnCommitted(snapshot, note, options)),
     start: async (source, options) => accepted(await startCommitted(source, options)),
     stopRun: (id, options) => {
       const snapshot = loadSnapshotByRun(db, runIdOf(id));
@@ -1489,6 +1535,8 @@ export function createFactoryService(input: {
           return start(parsed.source);
         case 'reply':
           return reply(parsed.ref, parsed.answer);
+        case 'return':
+          return returnTask(parsed.ref, parsed.note);
         case 'retry':
           return parsed.mode === 'retry'
             ? retry(parsed.ref)

@@ -3,6 +3,9 @@ import type { TicketSource } from '../tickets.ts';
 export type ParsedCommand =
   | { kind: 'start'; source: TicketSource }
   | { answer: string; kind: 'reply'; ref: string }
+  // Sends the open findings of a task paused at the review round limit back
+  // to work for one more round, with an optional note for the worker.
+  | { kind: 'return'; note: string | null; ref: string }
   // `rebased` carries a paused wrap-up pass over to a branch a person
   // rebased, then validates again; `rebased_dry_run` shows what it would do.
   | { kind: 'retry'; mode: 'rebased' | 'rebased_dry_run' | 'retry'; ref: string }
@@ -84,7 +87,7 @@ export function parseFactoryCommand(args: string): ParsedCommand {
     return {
       kind: 'invalid',
       message:
-        'Usage: /factory start|reply|retry|complete|feedback|stop|cancel|rerun|status <ticket> | /factory agents | /factory ticket | /factory update [--check|--later|--when-idle|--rollback [--yes]]',
+        'Usage: /factory start|reply|return|retry|complete|feedback|stop|cancel|rerun|status <ticket> | /factory agents | /factory ticket | /factory update [--check|--later|--when-idle|--rollback [--yes]]',
     };
   }
   const space = trimmed.indexOf(' ');
@@ -121,6 +124,21 @@ export function parseFactoryCommand(args: string): ParsedCommand {
         return { kind: 'invalid', message: 'Reply needs an answer.' };
       }
       return { answer, kind: 'reply', ref };
+    }
+    case 'return': {
+      if (rest.length === 0) {
+        return { kind: 'invalid', message: 'Usage: /factory return <ticket> ["note"]' };
+      }
+      const cut = rest.indexOf(' ');
+      let note = cut === -1 ? '' : rest.slice(cut + 1).trim();
+      if (note.startsWith('"') && note.endsWith('"') && note.length >= 2) {
+        note = note.slice(1, -1).trim();
+      }
+      return {
+        kind: 'return',
+        note: note.length === 0 ? null : note,
+        ref: cut === -1 ? rest : rest.slice(0, cut),
+      };
     }
     case 'retry': {
       const words = rest.split(/\s+/).filter((word) => word.length > 0);
@@ -215,7 +233,7 @@ export function parseFactoryCommand(args: string): ParsedCommand {
       return {
         kind: 'invalid',
         message:
-          'Usage: /factory start|reply|retry|complete|feedback|stop|cancel|rerun|status <ticket> | /factory agents | /factory ticket | /factory update [--check|--later|--when-idle|--rollback [--yes]]',
+          'Usage: /factory start|reply|return|retry|complete|feedback|stop|cancel|rerun|status <ticket> | /factory agents | /factory ticket | /factory update [--check|--later|--when-idle|--rollback [--yes]]',
       };
   }
 }

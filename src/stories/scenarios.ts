@@ -131,7 +131,7 @@ export function roundLimit(): Scenario {
     'Review round 3 of 3 for task 03 still has blocking findings:',
     '- R3-1 [major] Missing DB_URL bypasses the typed error page',
     '- R3-2 [critical] The detail lookup can return a ticket with id "undefined"',
-    'Reply to tell the reviewer how to settle them.',
+    'Reply to tell the reviewer how to settle them, or return them to work for one more round.',
   ].join('\n');
   pause(snapshot, { code: 'review_round_limit', question, runId: scenario.run });
   return { ...scenario, question };

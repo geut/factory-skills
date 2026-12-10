@@ -38,6 +38,7 @@ test('every action is labeled for a person, naming the stage and task', () => {
   assert.equal(
     label({
       ...base,
+      extraRound: null,
       failures: [],
       id,
       kind: 'prepare_input',

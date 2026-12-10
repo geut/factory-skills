@@ -7,6 +7,7 @@ import type {
   TaskRecord,
 } from '../domain.ts';
 import { stages } from '../stages/index.ts';
+import { REVIEW_ROUND_LIMIT } from '../stages/review/extra-round.ts';
 
 // Read-only views of a snapshot for cards, the widget, and the gallery.
 
@@ -130,7 +131,13 @@ export function nextAction(snapshot: FactorySnapshot): string | null {
   }
   // Only a notice that names the run that paused can take a reply.
   const asked = snapshot.attention.some((item) => item.status === 'open' && item.runId !== null);
-  return asked ? `/factory reply ${ref} "answer"` : null;
+  if (!asked) {
+    return null;
+  }
+  // At the review round limit, the findings can also go back to work.
+  return execution.statusReasonCode === REVIEW_ROUND_LIMIT
+    ? `/factory reply ${ref} "answer" or /factory return ${ref} ["note"]`
+    : `/factory reply ${ref} "answer"`;
 }
 
 export function needsUser(snapshot: FactorySnapshot): boolean {

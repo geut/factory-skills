@@ -158,7 +158,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  ▲ dpaez/factory-dashboard#11 · ■■□□□□ 2/6 · review r3
    03/06 Overview page (`/`) on the v2 read module
-   paused · → /factory reply dpaez/factory-dashboard#11 "answer"
+   paused · → /factory reply dpaez/factory-dashboard#11 "answer" or /factory ...
 
    plan · planned
    work · 01 · ready for review
@@ -184,7 +184,7 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
  ▲ dpaez/factory-dashboard#11 · ■■□□□□ 2/6 · review r3
    03/06 Overview page (`/`) on the v2 read module
-   paused · → /factory reply dpaez/factory-dashboard#11 "answer"
+   paused · → /factory reply dpaez/factory-dashboard#11 "answer" or /factory return dpaez/factory-dashboard#11 ["note"]
 
    plan · planned
    work · 01 · ready for review

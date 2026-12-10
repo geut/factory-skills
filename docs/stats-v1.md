@@ -39,6 +39,7 @@ All times are in milliseconds.
   - manual retries
   - manual completes (a `/factory complete` with no merge seen)
   - stops
+  - returns (a `/factory return` that sent a task back to work past the review round limit)
 
   A ticket **needed a person** when any of them is non-zero.
 

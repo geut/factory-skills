@@ -270,6 +270,8 @@
     "undefined"
   → /factory reply
     dpaez/factory-dashboard#11 "answer"
+    or /factory return
+    dpaez/factory-dashboard#11 ["note"]
 
 == review round limit reached · 60 cols ==
 ▲ dpaez/factory-dashboard#11 · review · paused
@@ -280,7 +282,8 @@
     page
   • R3-2 [critical] The detail lookup can return a ticket
     with id "undefined"
-  → /factory reply dpaez/factory-dashboard#11 "answer"
+  → /factory reply dpaez/factory-dashboard#11 "answer" or
+    /factory return dpaez/factory-dashboard#11 ["note"]
 
 == review round limit reached · 80 cols ==
 ▲ dpaez/factory-dashboard#11 · review · paused
@@ -288,7 +291,8 @@
   Two blocking problems remain in the error path.
   • R3-1 [major] Missing DB_URL bypasses the typed error page
   • R3-2 [critical] The detail lookup can return a ticket with id "undefined"
-  → /factory reply dpaez/factory-dashboard#11 "answer"
+  → /factory reply dpaez/factory-dashboard#11 "answer" or /factory return
+    dpaez/factory-dashboard#11 ["note"]
 
 == review round limit reached · 120 cols ==
 ▲ dpaez/factory-dashboard#11 · review · paused
@@ -296,7 +300,7 @@
   Two blocking problems remain in the error path.
   • R3-1 [major] Missing DB_URL bypasses the typed error page
   • R3-2 [critical] The detail lookup can return a ticket with id "undefined"
-  → /factory reply dpaez/factory-dashboard#11 "answer"
+  → /factory reply dpaez/factory-dashboard#11 "answer" or /factory return dpaez/factory-dashboard#11 ["note"]
 
 == review round limit notice · 40 cols ==
 ▲ dpaez/factory-dashboard#11 · review
@@ -311,9 +315,12 @@
     can return a ticket with id
     "undefined"
   Reply to tell the reviewer how to
-  settle them.
+  settle them, or return them to work
+  for one more round.
   → /factory reply
     dpaez/factory-dashboard#11 "answer"
+    or /factory return
+    dpaez/factory-dashboard#11 ["note"]
 
 == review round limit notice · 60 cols ==
 ▲ dpaez/factory-dashboard#11 · review · paused
@@ -325,8 +332,10 @@
     page
   - R3-2 [critical] The detail lookup can return a ticket
     with id "undefined"
-  Reply to tell the reviewer how to settle them.
-  → /factory reply dpaez/factory-dashboard#11 "answer"
+  Reply to tell the reviewer how to settle them, or return
+  them to work for one more round.
+  → /factory reply dpaez/factory-dashboard#11 "answer" or
+    /factory return dpaez/factory-dashboard#11 ["note"]
 
 == review round limit notice · 80 cols ==
 ▲ dpaez/factory-dashboard#11 · review · paused
@@ -334,8 +343,10 @@
   Review round 3 of 3 for task 03 still has blocking findings:
   - R3-1 [major] Missing DB_URL bypasses the typed error page
   - R3-2 [critical] The detail lookup can return a ticket with id "undefined"
-  Reply to tell the reviewer how to settle them.
-  → /factory reply dpaez/factory-dashboard#11 "answer"
+  Reply to tell the reviewer how to settle them, or return them to work for one
+  more round.
+  → /factory reply dpaez/factory-dashboard#11 "answer" or /factory return
+    dpaez/factory-dashboard#11 ["note"]
 
 == review round limit notice · 120 cols ==
 ▲ dpaez/factory-dashboard#11 · review · paused
@@ -343,8 +354,8 @@
   Review round 3 of 3 for task 03 still has blocking findings:
   - R3-1 [major] Missing DB_URL bypasses the typed error page
   - R3-2 [critical] The detail lookup can return a ticket with id "undefined"
-  Reply to tell the reviewer how to settle them.
-  → /factory reply dpaez/factory-dashboard#11 "answer"
+  Reply to tell the reviewer how to settle them, or return them to work for one more round.
+  → /factory reply dpaez/factory-dashboard#11 "answer" or /factory return dpaez/factory-dashboard#11 ["note"]
 
 == reviewer blocked the task · 40 cols ==
 ▲ dpaez/factory-dashboard#11 · review
