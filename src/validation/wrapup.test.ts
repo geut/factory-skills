@@ -812,6 +812,30 @@ test('a project PR template needs its headings in the pull request body, in orde
 
 const url = 'https://github.com/geut/demo/pull/7';
 
+test('feedback wrap-up accepts only a revert already present at launch', async () => {
+  const value = fixture();
+  git(value.worktree, ['add', 'src/filter.ts', 'src/store.ts']);
+  git(value.worktree, ['commit', '-m', 'Initial approved work']);
+  const beforeRevert = value.baseline();
+  writeFileSync(path.join(value.worktree, 'src/filter.ts'), 'export const filter = 1;\n');
+  const approvedRevert = value.baseline();
+  git(value.worktree, ['add', 'src/filter.ts']);
+  git(value.worktree, ['commit', '-m', 'Revert the filter change after feedback']);
+
+  const output = handoff(value, { files: ['src/store.ts'], merge: url });
+  const options = {
+    findPullRequest: openPullRequest(git(value.worktree, ['rev-parse', 'HEAD'])),
+    pullRequests: true,
+    round: true,
+  };
+  const accepted = await validate(value, approvedRevert, output, options);
+  assert.equal(accepted.status, 'passed', failures(accepted));
+
+  const rejected = failures(await validate(value, beforeRevert, output, options));
+  assert.match(rejected, /Wrap-up changed product code: src\/filter\.ts/);
+  assert.match(rejected, /The commit includes src\/filter\.ts, which ## Files does not list/);
+});
+
 // The pull request on the code host whose branch is at `headSha`.
 function openPullRequest(headSha: string | null): PullRequestLookup {
   return () => ({
