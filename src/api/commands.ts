@@ -122,6 +122,31 @@ const replyToTicket = defineRoute({
   tags: ['commands'],
 });
 
+const returnToWork = defineRoute({
+  handler: ({ actor, body, context, headers, params }) =>
+    answer(context.commands.returnToWork(params.key, body?.note ?? null, options(actor, headers))),
+  method: 'POST',
+  operationId: 'returnToWork',
+  path: '/v1/tickets/{key}/returns',
+  request: {
+    body: z
+      .object({
+        note: z.string().trim().min(1).optional().meta({
+          description: 'What the worker should know, given with the open findings.',
+        }),
+      })
+      .optional()
+      .meta({ id: 'ReturnToWork' }),
+    headers: CommandHeaders,
+    params: TicketParams,
+  },
+  responses: accepted,
+  scope: 'act',
+  summary:
+    'Send the open findings of a task paused at the review round limit back to work for one more round. The limit stays as it is; a finding the next review still finds open pauses the ticket again.',
+  tags: ['commands'],
+});
+
 const retryTicket = defineRoute({
   handler: ({ actor, body, context, headers, params }) =>
     answer(
@@ -443,6 +468,7 @@ const stopRun = defineRoute({
 export const commandRoutes = [
   startTicket,
   replyToTicket,
+  returnToWork,
   retryTicket,
   previewRebasedRetry,
   requestWorkValidation,

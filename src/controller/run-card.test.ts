@@ -114,7 +114,10 @@ test('only the run a pause is about reads as paused', () => {
     'R3-1 [major] Missing DB_URL bypasses the typed error page',
     'R3-2 [critical] The detail lookup can return a ticket with id "undefined"',
   ]);
-  assert.equal(card.next, '/factory reply dpaez/factory-dashboard#11 "answer"');
+  assert.equal(
+    card.next,
+    '/factory reply dpaez/factory-dashboard#11 "answer" or /factory return dpaez/factory-dashboard#11 ["note"]',
+  );
   const others = snapshot.runs.filter((item) => item.id !== run.id);
   assert.equal(
     others.some((item) => runOutcome(snapshot, item) === 'paused'),

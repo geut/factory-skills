@@ -56,6 +56,7 @@ export function summarize(facts: Array<TicketFacts>) {
     manualRetries: 0,
     questions: 0,
     replies: 0,
+    returns: 0,
     stops: 0,
   };
   for (const item of facts) {

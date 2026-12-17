@@ -53,6 +53,9 @@ const Interventions = z
     manualRetries: z.int(),
     questions: z.int(),
     replies: z.int(),
+    returns: z.int().meta({
+      description: 'Tasks a person sent back to work past the review round limit.',
+    }),
     stops: z.int(),
   })
   .meta({ id: 'Interventions' });

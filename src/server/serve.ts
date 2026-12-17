@@ -373,6 +373,7 @@ export async function serve(input: ServeInput): Promise<ServeResult> {
     retry: (key, options) => ready().retry(key, options),
     retryRebased: (key, options) => ready().retryRebased(key, options),
     retryRebasedPreview: (key) => ready().retryRebasedPreview(key),
+    returnToWork: (key, note, options) => ready().returnToWork(key, note, options),
     start: (source, options) => ready().start(source, options),
     stopRun: (id, options) => ready().stopRun(id, options),
   };

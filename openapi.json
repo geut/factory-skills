@@ -1542,6 +1542,85 @@
         }
       }
     },
+    "/v1/tickets/{key}/returns": {
+      "post": {
+        "operationId": "returnToWork",
+        "security": [
+          {
+            "bearer": [
+              "act"
+            ]
+          }
+        ],
+        "summary": "Send the open findings of a task paused at the review round limit back to work for one more round. The limit stays as it is; a finding the next review still finds open pauses the ticket again.",
+        "tags": [
+          "commands"
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "schema": {
+              "description": "Repeating a command with the same key returns the first result instead of applying it again.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "description": "Repeating a command with the same key returns the first result instead of applying it again."
+          },
+          {
+            "in": "header",
+            "name": "x-factory-on-behalf-of",
+            "schema": {
+              "description": "Who the client acts for, such as a dashboard user. Stored, never verified.",
+              "type": "string"
+            },
+            "description": "Who the client acts for, such as a dashboard user. Stored, never verified."
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "$ref": "#/components/schemas/TicketKey"
+            },
+            "required": true,
+            "description": "A ticket key: the name of its factory directory, `<slug>-<hash8>`."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnToWork"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The command is committed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "A problem: the request was refused or failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tickets/{key}/retries": {
       "post": {
         "operationId": "retryTicket",
@@ -2314,6 +2393,16 @@
         "required": [
           "answer"
         ]
+      },
+      "ReturnToWork": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "description": "What the worker should know, given with the open findings.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
       },
       "RetryTicket": {
         "type": "object",
@@ -4795,6 +4884,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "returns": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Tasks a person sent back to work past the review round limit."
+          },
           "stops": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -4807,6 +4902,7 @@
           "manualRetries",
           "questions",
           "replies",
+          "returns",
           "stops"
         ],
         "additionalProperties": false

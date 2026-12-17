@@ -175,6 +175,11 @@ export type AttentionStatus = 'open' | 'answered' | 'resuming' | 'resolved' | 'c
 export type WorktreeStatus = 'preparing' | 'ready' | 'removed' | 'failed';
 
 // Why a stage's input is being prepared: the run it is for.
+// The owner let a task paused at the review round limit go back to work for
+// one more round, with an optional note for the worker. It neither raises the
+// limit nor approves anything: the next review judges the work as usual.
+export type ExtraRound = { note: string | null };
+
 export type InputPurpose = 'initial' | 'validation_correction' | 'human_reply' | 'return_to_work';
 export type ReviewVerdict = 'approve' | 'changes_requested' | 'blocked';
 export type ReviewSeverity = 'critical' | 'major' | 'minor';
@@ -440,6 +445,18 @@ export type ControllerEvent =
       ticketId: TicketId;
     }
   | { idempotencyKey: string; kind: 'retry'; ticketId: TicketId }
+  // The owner sent a task paused at the review round limit back to work for
+  // one more round (`/factory return`): the review run that paused it, as the
+  // command read it (null when it found no such pause), and the owner's note
+  // for the worker, if any.
+  | {
+      actor?: Actor;
+      idempotencyKey: string;
+      kind: 'return_to_work';
+      note: string | null;
+      runId: RunId | null;
+      ticketId: TicketId;
+    }
   // A person rebased the ticket's branch and carries the paused wrap-up pass
   // over to it (`/factory retry --rebased`): the run's new baseline, and the
   // one it replaces, kept here for the record.
@@ -722,6 +739,8 @@ export type ActionRecord =
   | (ActionBase & {
       attentionReplyId: null;
       attentionRequestId: null;
+      // For a return to work the owner allowed past the review round limit.
+      extraRound: ExtraRound | null;
       // What the run this input is for must fix, when it is a correction.
       failures: Array<string>;
       kind: 'prepare_input';

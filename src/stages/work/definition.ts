@@ -167,13 +167,22 @@ export const work = defineStage<WorkInput, 'work', WorkPrepared>({
         ...commands,
       ].join('\n');
     },
-    returned: (origin, round, problems) =>
+    returned: ({ extraRound, origin, problems, round }) =>
       [
         childInstructions(skill, contract, REPORT),
         '',
         `${origin} round ${round} requested changes. Resolve these blocking findings in the same worktree:`,
         ...problems.map((problem) => `- ${problem}`),
         '',
+        // Past the limit, the owner chose another round over settling the
+        // findings with the reviewer.
+        ...(extraRound === undefined || extraRound === null
+          ? []
+          : [
+              'That review round reached the round limit. The owner sent its findings back for one more round; if the next review still finds one open, the ticket pauses for the owner again.',
+              ...(extraRound.note === null ? [] : [`The owner's note: ${extraRound.note}`]),
+              '',
+            ]),
         'Change only what these findings require. Leave the work uncommitted.',
         'Then call subagent_done with your report, answering each finding in review_responses.',
       ].join('\n'),

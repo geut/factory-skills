@@ -43,7 +43,7 @@ test('the next action matches how the ticket is waiting', () => {
   );
   assert.equal(
     nextAction(roundLimit().snapshot),
-    '/factory reply dpaez/factory-dashboard#11 "answer"',
+    '/factory reply dpaez/factory-dashboard#11 "answer" or /factory return dpaez/factory-dashboard#11 ["note"]',
   );
   assert.equal(
     nextAction(diffKeepsChanging().snapshot),

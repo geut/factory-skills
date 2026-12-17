@@ -433,6 +433,7 @@ export function action(
   if (kind === 'prepare_input') {
     snapshot.actions.push({
       ...base,
+      extraRound: null,
       failures,
       kind,
       origin: null,

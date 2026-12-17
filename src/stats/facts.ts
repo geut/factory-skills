@@ -75,6 +75,8 @@ export type TicketFacts = {
     manualRetries: number;
     questions: number;
     replies: number;
+    // Tasks the owner sent back to work past the review round limit.
+    returns: number;
     stops: number;
   };
   key: string;
@@ -412,6 +414,9 @@ export function ticketFacts(
         ),
         replies: count(
           'SELECT count(*) AS n FROM attention_replies AS r JOIN attention_requests AS q ON q.id = r.request_id WHERE q.execution_id = ?',
+        ),
+        returns: count(
+          "SELECT count(*) AS n FROM events WHERE execution_id = ? AND kind = 'return_to_work'",
         ),
         stops: count("SELECT count(*) AS n FROM events WHERE execution_id = ? AND kind = 'stop'"),
       },

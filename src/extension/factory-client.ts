@@ -478,13 +478,19 @@ export function createFactoryClient(input: {
       sent =
         parsed.kind === 'reply'
           ? await post(url, `/v1/tickets/${key}/replies`, { answer: parsed.answer })
-          : parsed.kind === 'retry'
+          : parsed.kind === 'return'
             ? await post(
                 url,
-                `/v1/tickets/${key}/retries`,
-                parsed.mode === 'rebased' ? { rebased: true } : undefined,
+                `/v1/tickets/${key}/returns`,
+                parsed.note === null ? undefined : { note: parsed.note },
               )
-            : await post(url, `/v1/tickets/${key}/complete`, undefined);
+            : parsed.kind === 'retry'
+              ? await post(
+                  url,
+                  `/v1/tickets/${key}/retries`,
+                  parsed.mode === 'rebased' ? { rebased: true } : undefined,
+                )
+              : await post(url, `/v1/tickets/${key}/complete`, undefined);
     }
     return 'problem' in sent ? sent.problem : statusOf(open, sent.ticket);
   }

@@ -1381,6 +1381,126 @@ test('the review round limit pauses with the blockers and a reply resumes the re
   await closeWhenIdle(db);
 });
 
+test('/factory return gives a task capped at the review round limit one more round, once', async () => {
+  const { db, review, runtime, service, work } = await reachReview(
+    { limits: { reviewRounds: 1 } },
+    2,
+  );
+  const status = () => service.status('proj-123');
+  const launched = () => waitFor(() => status().includes('Launched'));
+  // Task 01 is approved; task 02 reaches the limit with one blocking finding.
+  runtime.emit(review.runId, {
+    kind: 'subagent_done',
+    output: reviewOutput('approve'),
+    usage: sampleUsage(),
+  });
+  await waitFor(() => launchesOf(runtime, 'work').length === 2);
+  const second = launchesOf(runtime, 'work')[1];
+  await launched();
+  writeFileSync(path.join(work.cwd, 'show.txt'), 'visible\n');
+  runtime.emit(second?.runId ?? work.runId, {
+    kind: 'subagent_done',
+    output: 'shown',
+    usage: sampleUsage(),
+  });
+  await waitFor(() => launchesOf(runtime, 'review').length === 2);
+  const capped = launchesOf(runtime, 'review')[1];
+  await launched();
+  runtime.emit(capped?.runId ?? review.runId, {
+    kind: 'subagent_done',
+    output: reviewOutput('changes_requested', `${blockingFinding}\n\n${minorFinding}`),
+    usage: sampleUsage(),
+  });
+  await waitFor(() => status().includes('paused'));
+  assert.match(status(), /Review round 1 of 1 for task 02/);
+  assert.match(status(), /next: .*\/factory return proj-123\.md \["note"\]/);
+
+  const execution = String(
+    db.prepare('SELECT id FROM ticket_executions WHERE is_current = 1').get()?.['id'],
+  );
+  const loaded = loadSnapshotByExecution(db, executionId(execution));
+  const key = loaded === null ? '' : ticketKeyOf(loaded);
+  const sent = service.commands.returnToWork(key, 'Store it in the URL instead.', {
+    actor: { client: 'dashboard', onBehalfOf: 'diego' },
+    idempotencyKey: 'return-1',
+  });
+  assert.equal(sent.kind, 'accepted');
+  await waitFor(() => launchesOf(runtime, 'work').length === 3);
+  const fix = launchesOf(runtime, 'work')[2];
+  assert.equal(fix?.sessionId, second?.sessionId);
+  assert.equal(fix?.mode, 'resume');
+  assert.equal(fix?.purpose, 'return_to_work');
+  assert.match(fix?.prompt ?? '', /Review round 1 requested changes/);
+  assert.match(fix?.prompt ?? '', /R1-1 \[major\] Filter resets on reload/);
+  assert.doesNotMatch(fix?.prompt ?? '', /R1-2/);
+  assert.match(fix?.prompt ?? '', /reached the round limit/);
+  assert.match(fix?.prompt ?? '', /The owner's note: Store it in the URL instead\./);
+  await launched();
+
+  // Delivered again, by the same request or anew: still one round.
+  const repeated = service.commands.returnToWork(key, 'Store it in the URL instead.', {
+    actor: { client: 'dashboard', onBehalfOf: 'diego' },
+    idempotencyKey: 'return-1',
+  });
+  assert.equal(repeated.kind, 'accepted');
+  assert.match(await service.command('return proj-123'), /not paused at the review round limit/);
+  assert.equal(launchesOf(runtime, 'work').length, 3);
+  assert.deepEqual(
+    db
+      .prepare("SELECT actor, actor_on_behalf_of FROM events WHERE kind = 'return_to_work'")
+      .all()
+      .map((item) => ({ ...item })),
+    [{ actor: 'dashboard', actor_on_behalf_of: 'diego' }],
+  );
+  // The earlier approval stands, and the limit is unchanged.
+  assert.equal(taskRow(db, '01')['status'], 'done');
+  assert.equal(taskRow(db, '01')['review_verdict'], 'approve');
+
+  // The fix is validated and reviewed as usual; a finding still open pauses again.
+  writeFileSync(path.join(work.cwd, 'show.txt'), 'visible in the URL\n');
+  runtime.emit(fix?.runId ?? work.runId, {
+    kind: 'subagent_done',
+    output: 'kept it in the URL',
+    usage: sampleUsage(),
+  });
+  await waitFor(() => launchesOf(runtime, 'review').length === 3);
+  const extra = launchesOf(runtime, 'review')[2];
+  assert.equal(extra?.sessionId, capped?.sessionId);
+  assert.match(extra?.prompt ?? '', /Review round: 2/);
+  assert.match(extra?.prompt ?? '', /\+visible in the URL/);
+  await launched();
+  runtime.emit(extra?.runId ?? review.runId, {
+    kind: 'subagent_done',
+    output: reviewOutput('changes_requested', blockingFinding, 'Checked the diff.', [
+      'R1-1',
+    ]).replace('R1-1: fixed', 'R1-1: still_open'),
+    usage: sampleUsage(),
+  });
+  await waitFor(() => status().includes('paused'));
+  assert.match(status(), /Review round 2 \(limit 1\) for task 02/);
+  assert.equal(launchesOf(runtime, 'work').length, 3);
+  assert.equal(taskRow(db, '02')['status'], 'blocked');
+  assert.equal(taskRow(db, '01')['status'], 'done');
+  await closeWhenIdle(db);
+});
+
+test('/factory return answers only a review round limit pause', async () => {
+  const { db, review, runtime, service } = await reachReview();
+  assert.match(
+    await service.command('return proj-123 "try again"'),
+    /not paused at the review round limit/,
+  );
+  runtime.emit(review.runId, {
+    kind: 'subagent_done',
+    output: reviewOutput('blocked', 'none', 'The task file was not readable.'),
+    usage: sampleUsage(),
+  });
+  await waitFor(() => service.status('proj-123').includes('paused'));
+  assert.match(await service.command('return proj-123'), /not paused at the review round limit/);
+  assert.equal(launchesOf(runtime, 'work').length, 1);
+  await closeWhenIdle(db);
+});
+
 test('a malformed review resumes the reviewer without spending a round', async () => {
   const { db, review, runtime, service } = await reachReview({ limits: { reviewRounds: 1 } });
   runtime.emit(review.runId, {

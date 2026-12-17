@@ -112,6 +112,12 @@ test('Pi starts a ticket through the server, then sees its cards in the database
   await until(() => client.cardsSince(cursor).length > 0);
   assert.match(client.cardsSince(cursor).at(-1)?.card ?? '', /Which API should the filter use\?/);
   assert.match(client.status('proj-123'), /waiting_for_user/);
+  // A question is not the review round limit: nothing goes back to work.
+  assert.match(
+    await client.command(parseFactoryCommand('return proj-123 "try again"')),
+    /not paused at the review round limit/,
+  );
+  assert.equal(runtime.launches.length, 1);
 
   const replied = await client.command(
     parseFactoryCommand('reply proj-123 "Use the existing API"'),

@@ -1,5 +1,6 @@
 import type { Limits } from '../config.ts';
 import type {
+  ExtraRound,
   FactorySnapshot,
   PlannedTask,
   Policy,
@@ -94,7 +95,17 @@ export type Ask<Input> =
   | { failures: Array<string>; kind: 'correction' }
   | { answer: string; kind: 'reply' }
   // A later stage, named by its label, sent the task back with problems to fix.
-  | { kind: 'return'; origin: string; problems: Array<string>; round: number };
+  | ({ kind: 'return' } & Return);
+
+// A return to work: the stage that sent the task back, by its label, its
+// round, and the problems to fix. `extraRound` is set when the owner sent it
+// back past the review round limit.
+export type Return = {
+  extraRound?: ExtraRound | null;
+  origin: string;
+  problems: Array<string>;
+  round: number;
+};
 
 // What a finished run's raw output means, before any validator runs.
 // `unchecked` output has no contract of its own and is left to the validator.
@@ -187,7 +198,7 @@ type StageSpec<Input, Name extends StageName, Prepared> = Omit<
     correction: (failures: Array<string>) => string;
     initial: (input: Input) => string;
     reply?: (answer: string) => string;
-    returned?: (origin: string, round: number, problems: Array<string>) => string;
+    returned?: (ask: Return) => string;
   };
   rounds?: boolean;
 };
@@ -218,7 +229,7 @@ export function defineStage<Input, const Name extends StageName, Prepared = null
           if (prompts.returned === undefined) {
             throw new Error(`The ${spec.name} stage cannot take a return to work.`);
           }
-          return prompts.returned(ask.origin, ask.round, ask.problems);
+          return prompts.returned(ask);
         default: {
           const _exhaustive: never = ask;
           return _exhaustive;

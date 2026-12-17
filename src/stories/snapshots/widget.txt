@@ -139,12 +139,12 @@
 == paused at the review round limit · 80 cols ==
 ▲ dpaez/factory-dashboard#11 · ■■□□□□ 2/6 · review r3
   03/06 Overview page (`/`) on the v2 read module
-  paused · → /factory reply dpaez/factory-dashboard#11 "answer"
+  paused · → /factory reply dpaez/factory-dashboard#11 "answer" or /facto...
 
 == paused at the review round limit · 120 cols ==
 ▲ dpaez/factory-dashboard#11 · ■■□□□□ 2/6 · review r3
   03/06 Overview page (`/`) on the v2 read module
-  paused · → /factory reply dpaez/factory-dashboard#11 "answer"
+  paused · → /factory reply dpaez/factory-dashboard#11 "answer" or /factory return dpaez/factory-dashboard#11 ["n...
 
 == waiting for an answer · 40 cols ==
 ▲ dpaez/factory-dashboard#11 · ■■...
