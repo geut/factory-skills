@@ -300,8 +300,9 @@ function check(
 
 // With codeHost.pullRequests on, wrap-up commits the approved work. Its
 // commits must sit on top of the commit it started from, on the ticket
-// branch, with no merge, and hold only paths ## Files names.
+// branch, with no merge, and hold only paths ## Files names or approved round reverts.
 function commitFailures(input: {
+  approvedReverts: Set<string>;
   branch: string;
   codeRoot: string;
   from: string;
@@ -339,7 +340,7 @@ function commitFailures(input: {
     .split('\0')
     .filter((name) => name.length > 0);
   for (const file of committed) {
-    if (!input.listed.has(file)) {
+    if (!input.listed.has(file) && !input.approvedReverts.has(file)) {
       failures.push(`The commit includes ${file}, which ## Files does not list.`);
     }
   }
@@ -409,6 +410,18 @@ export async function validateWrapup(input: {
   const ownTicket = ownTicketOf(input.factoryRoot, input.ticketDir);
   const factoryChanges = changed(inScope(input.baseline.factory, ownTicket), current.factory);
   const actual = new Set(Object.keys(current.worktree));
+  // A reviewed revert can match the ticket base while still being dirty against HEAD
+  // at launch. Committing it removes the path from the inventory, not from the disk.
+  const approvedReverts = new Set(
+    input.roundBase === null
+      ? []
+      : Object.entries(input.baseline.worktree)
+          .filter(
+            ([file, hash]) =>
+              !actual.has(file) && hashFile(path.join(input.worktree, file)) === hash,
+          )
+          .map(([file]) => file),
+  );
   const listed = listedPaths(section('Files'));
   const knownFactory = new Set(factoryChanges.map((file) => `${factoryPrefix}/${file}`));
   checks.push(
@@ -524,7 +537,9 @@ export async function validateWrapup(input: {
 
   // The wrap-up agent changes no product code. A documentation or
   // generated-artifact change is allowed when the handoff names it.
-  const touched = changed(input.baseline.worktree, current.worktree);
+  const touched = changed(input.baseline.worktree, current.worktree).filter(
+    (file) => !approvedReverts.has(file),
+  );
   checks.push(
     check(
       'no product code',
@@ -571,6 +586,7 @@ export async function validateWrapup(input: {
     try {
       gitFailures.push(
         ...commitFailures({
+          approvedReverts,
           branch: input.branch,
           codeRoot: input.codeRoot,
           from: input.baseline.head,
